@@ -1,7 +1,7 @@
 {
   "generatedAt": "2026-10-21T00:00:00",
   "source": "ZZZ_全成就_完整清单.json",
-  "total": 822,
+  "total": 823,
   "versions": [
     {
       "version": "v1.0",
@@ -106,7 +106,7 @@
     {
       "version": "v3.3",
       "file": "data/versions/v3.3.json",
-      "total": 18
+      "total": 19
     }
   ]
 }
