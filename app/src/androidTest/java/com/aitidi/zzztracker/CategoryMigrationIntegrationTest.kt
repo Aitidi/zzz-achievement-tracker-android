@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.aitidi.zzztracker.data.db.AchievementEntity
 import com.aitidi.zzztracker.data.db.AppDatabase
 import com.aitidi.zzztracker.data.repo.*
 import com.aitidi.zzztracker.viewmodel.loadCategorySelection
@@ -17,6 +18,39 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class CategoryMigrationIntegrationTest {
+    @Test
+    fun catalogUpgradeAdds34AndRemovesRetiredAchievementWhilePreservingProgress() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val dao = database.achievementDao()
+            val repository = TrackerRepository(context, dao)
+            repository.ensureSeeded()
+            val catalog = dao.getAll()
+            val retained = catalog.first { it.version == "v3.0" }
+            val newIds = catalog.filter { it.version == "v3.4" }.map { it.id }
+            assertTrue(newIds.isNotEmpty())
+            val retired = AchievementEntity(
+                id = "9d447213b6349364a86d6e2554a664ea740efd07",
+                name = "伟大「连邦」计划",
+                description = "「布连邦」账号等级达到45级。",
+                version = "v3.0",
+                category = "绳匠业务",
+                progress = true,
+            )
+            dao.deleteByIds(newIds)
+            dao.upsertAll(listOf(retained.copy(progress = true), retired))
+
+            repository.ensureSeeded()
+
+            val upgraded = dao.getAll()
+            val expectedProgress = catalog.associate { it.id to (it.id == retained.id) }
+            assertEquals(expectedProgress, upgraded.associate { it.id to it.progress })
+        } finally {
+            database.close()
+        }
+    }
+
     @Test
     fun upgradeAndOldBackupRoundTripPreserveEveryProgressFlag() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
